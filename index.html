@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/browser-image-compression@2.0.2/dist/browser-image-compression.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-messaging.js"></script>
+	
+    <title>JAMBU 2 PRO - CLOUD MASTER</title>
+    <style>
+        :root {
+            --bg-body: #f1f2f6; --bg-card: #ffffff; --accent: #2e86de;
+            --secondary: #5f27cd; --success: #10ac84; --danger: #ee5253;
+            --text-dark: #2d3436; --border: #dfe6e9;
+        }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg-body); color: var(--text-dark); margin: 0; padding-bottom: 50px; }
+        .header { background: #222f3e; padding: 20px; text-align: center; border-bottom: 5px solid var(--accent); position: sticky; top: 0; z-index: 100; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .header h2 { margin: 0; letter-spacing: 3px; font-size: 1.2rem; color: #ffffff; font-weight: 900; }
+        .content { padding: 15px; max-width: 650px; margin: auto; }
+        
+        #offline-badge { display:none; background: var(--danger); color:white; text-align:center; font-size:10px; padding:5px; font-weight:bold; }
+
+        .page { display: none; animation: slideUp 0.3s ease-out; }
+        .page.active { display: block; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        .group-box { background: var(--bg-card); padding: 20px; border-radius: 18px; margin-bottom: 20px; border: 1px solid var(--border); box-shadow: 0 4px 6px rgba(0,0,0,0.02); }
+        .group-box h3 { margin: -20px -20px 15px -20px; font-size: 0.75rem; color: #fff; background: var(--accent); padding: 10px 20px; border-radius: 18px 18px 0 0; text-transform: uppercase; letter-spacing: 1px; }
+
+        label { font-size: 0.7rem; color: #636e72; display: block; margin-top: 12px; font-weight: 800; text-transform: uppercase; }
+        input, textarea, select { width: 100%; padding: 12px; background: #f8f9fa; border: 1.5px solid var(--border); border-radius: 10px; color: #2d3436; margin-top: 5px; box-sizing: border-box; font-size: 0.95rem; font-weight: 600; }
+        
+        .input-with-btn { display: flex; gap: 8px; align-items: flex-end; }
+        .btn-action { background: var(--text-dark); color: white; border: none; border-radius: 10px; width: 50px; height: 48px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+
+        .check-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; background: #f1f2f6; padding: 12px; border-radius: 10px; }
+        .check-item { display: flex; align-items: center; font-size: 0.85rem; font-weight: bold; }
+        .check-item input { width: 18px; height: 18px; margin-right: 8px; }
+
+        .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+        .photo-item { aspect-ratio: 1/1; background: #eee; border-radius: 10px; overflow: hidden; position: relative; border: 1px solid var(--border); }
+        .photo-item img { width: 100%; height: 100%; object-fit: cover; }
+        .photo-del { position: absolute; top: 2px; right: 2px; background: var(--danger); color: white; border: none; border-radius: 50%; width: 22px; height: 22px; font-size: 12px; z-index: 5; }
+
+        #zoom-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); display: none; align-items: center; justify-content: center; z-index: 9999; }
+        #zoom-container img { max-width: 95%; max-height: 85%; border-radius: 10px; border: 2px solid white; }
+        .close-zoom { position: absolute; top: 20px; right: 20px; color: white; font-size: 2.5rem; cursor: pointer; }
+
+        .finance-box { background: #2d3436; color: white; padding: 15px; border-radius: 12px; text-align: center; margin-top: 15px; border-left: 8px solid var(--danger); }
+        .finance-box.lunas { border-left-color: var(--success); background: var(--success); }
+        
+        .history-card { background: white; padding: 15px; border-radius: 15px; border: 1px solid var(--border); margin-bottom: 12px; display: flex; align-items: center; gap: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .card-check { width: 22px; height: 22px; }
+
+        .btn { width: 100%; padding: 15px; border-radius: 12px; border: none; font-weight: 800; cursor: pointer; margin-top: 10px; text-transform: uppercase; font-size: 0.85rem; transition: 0.2s; }
+        .btn-save { background: var(--accent); color: white; }
+        .btn-multi-del { background: var(--danger); color: white; margin-bottom: 15px; display: none; }
+        
+        #loader { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(255,255,255,0.8); z-index:10000; align-items:center; justify-content:center; flex-direction:column; font-weight:bold; text-align:center; }
+        /* AUTH STYLES */
+.auth-wrapper { 
+    display: none; 
+    align-items: center; 
+    justify-content: center; 
+    min-height: 100vh; 
+    background: #222f3e; 
+}
+.auth-wrapper.active { display: flex; }
+.auth-card { 
+    background: white; 
+    width: 85%; 
+    max-width: 350px; 
+    padding: 30px; 
+    border-radius: 25px; 
+    box-shadow: 0 15px 35px rgba(0,0,0,0.5); 
+    text-align: center;
+}
+.auth-card i { color: var(--accent); margin-bottom: 15px; }
+.auth-card h2 { margin-bottom: 25px; font-weight: 900; color: #222f3e; letter-spacing: 1px; }
+
+
+
+
+ </style>
+</head>
+<body>
+
+    <div id="offline-badge">MODE OFFLINE - Data akan antre di memori HP</div>
+    <div id="loader">
+        <i class="fas fa-spinner fa-spin fa-3x" style="color:var(--accent)"></i><br>
+        <span id="loader-text">MEMPROSES DATA...</span>
+    </div>
+	
+	<div id="page-login" class="auth-wrapper active">
+      <div class="auth-card">
+        <i class="fas fa-shield-alt fa-4x"></i>
+        <h2>LOGIN NES</h2>
+        <label style="text-align:left">Username</label>
+        <input type="text" id="login-user" placeholder="Masukkan username">
+        <label style="text-align:left; margin-top:15px">Password / PIN</label>
+        <input type="password" id="login-pass" placeholder="****">
+        <button class="btn btn-save" style="margin-top:25px" onclick="prosesLogin()">MASUK SISTEM</button>
+      </div>
+    </div>
+
+<div id="app-main" style="display:none;">
+
+   
+  <div class="header">
+    <span onclick="logout()" style="float:right; color:var(--danger); font-size:12px; cursor:pointer"><i class="fas fa-sign-out-alt"></i></span>
+    <h2><i class="fas fa-microchip"></i> NES JAMBU 2 PRO</h2>
+  </div>
+    <div class="content">
+          <div id="page-home" class="page active">
+		          <div style="display:grid; gap:15px; margin-top:20px;">
+               <button class="btn btn-save" onclick="openInputNew()"><i class="fas fa-plus"></i> TERIMA UNIT BARU</button>
+               <button class="btn" style="background:var(--secondary); color:white" onclick="openHistory()"><i class="fas fa-database"></i> DATABASE & HISTORY</button>
+               <button class="btn btn-outline" style="background:white; border:1px solid var(--accent); color:var(--accent)" onclick="showPage('page-registrasi')"><i class="fas fa-user-plus"></i> KELOLA TEKNISI</button>
+              </div>
+             
+              
+            
+          </div>
+
+        <div id="page-input" class="page">
+            <button class="btn" style="background:#636e72; color:white; margin-bottom:15px;" onclick="showPage('page-home')"><i class="fas fa-chevron-left"></i> KEMBALI</button>
+            
+            <form id="mainForm">
+                <input type="hidden" id="edit_index">
+
+                <div class="group-box">
+                    <h3><i class="fas fa-file-invoice"></i> Administrasi</h3>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                        <div><label>Invoice</label><input type="text" id="invoice" readonly></div>
+                        <div><label>Teknisi</label>
+                            <select id="teknisi">
+                                <option value="Teknisi 1">Teknisi</option>
+                               
+                            </select>
+							
+							
+                        </div>
+                    </div>
+                    <label>Status Unit</label>
+                    <select id="status" ></select>
+                </div>
+
+                <div class="group-box">
+                    <h3><i class="fas fa-user-edit"></i> Detail Pelanggan</h3>
+                    <label>Nama Pelanggan</label>
+                    <input type="text" id="nama" placeholder="Nama Lengkap">
+                    <label>WhatsApp</label>
+                    <div class="input-with-btn">
+                        <input type="number" id="wa" placeholder="628xxx">
+                        <button type="button" class="btn-action" style="background:var(--success)" onclick="actionWA()"><i class="fab fa-whatsapp"></i></button>
+                    </div>
+                    <label>Alamat / Lokasi Map</label>
+                    <div class="input-with-btn">
+                        <textarea id="alamat" rows="2" placeholder="Alamat..."></textarea>
+                        <button type="button" class="btn-action" style="background:var(--accent)" onclick="actionMap()"><i class="fas fa-map-marked-alt"></i></button>
+                    </div>
+                </div>
+
+                <div class="group-box">
+                    <h3><i class="fas fa-tv"></i> Detail Barang</h3>
+                    <input type="text" id="unit" placeholder="Merk / Model Barang">
+                    <label>Kelengkapan</label>
+                    <div class="check-grid">
+                        <div class="check-item"><input type="checkbox" class="klp" value="Kabel"> Kabel</div>
+                        <div class="check-item"><input type="checkbox" class="klp" value="Remote"> Remote</div>
+                        <div class="check-item"><input type="checkbox" class="klp" value="Adaptor"> Adaptor</div>
+                        <div class="check-item"><input type="checkbox" class="klp" value="Unit Only"> Unit Only</div>
+                    </div>
+                    <label>Kerusakan</label>
+                    <textarea id="kerusakan" rows="2" placeholder="Gejala kerusakan..."></textarea>
+                    <label>Catatan Tambahan</label>
+                    <input type="text" id="catatan" placeholder="Lecet, kondisi fisik, dll">
+                </div>
+
+                <div class="group-box">
+                    <h3><i class="fas fa-camera"></i> Dokumentasi Foto</h3>
+                    <div id="photo-grid" class="photo-grid"></div>
+                    <button type="button" class="btn" style="background:#eee; color:var(--accent); border:1px dashed var(--accent)" onclick="document.getElementById('cam-input').click()">
+                        <i class="fas fa-plus"></i> AMBIL FOTO
+                    </button>
+                    <input type="file" id="cam-input" hidden accept="image/*" onchange="handlePreview(this)">
+                </div>
+
+                <div class="group-box">
+                    <h3><i class="fas fa-money-bill-wave"></i> Rincian Biaya</h3>
+                    <label>Estimasi Total</label>
+                    <input type="text" id="est_disp" oninput="formatRp(this, 'est_raw')" placeholder="Rp 0">
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                        <div><label>DP / Panjar</label><input type="text" id="dp_disp" oninput="formatRp(this, 'dp_raw')" placeholder="0"></div>
+                        <div><label>Pelunasan</label><input type="text" id="p_disp" oninput="formatRp(this, 'p_raw')" placeholder="0"></div>
+                    </div>
+                    <input type="hidden" id="est_raw" value="0"><input type="hidden" id="dp_raw" value="0"><input type="hidden" id="p_raw" value="0">
+                    <div id="finance-box" class="finance-box">
+                        <small>SISA TAGIHAN</small><br><b id="sisa_val">Rp 0</b>
+                    </div>
+                </div>
+
+                <div id="btn-container"></div>
+                <button type="button" id="btn-del-single" class="btn" style="background:white; color:var(--danger); border:1px solid var(--danger); display:none;" onclick="deleteThis()"><i class="fas fa-trash-alt"></i> HAPUS DATA INI</button>
+            </form>
+        </div>
+
+        <div id="page-history" class="page">
+            <button class="btn" style="background:#636e72; color:white; margin-bottom:15px;" onclick="showPage('page-home')"><i class="fas fa-chevron-left"></i> KEMBALI</button>
+            <button id="btn-multi-del" class="btn btn-multi-del" onclick="deleteChecked()"><i class="fas fa-trash-sweep"></i> HAPUS TERPILIH (<span id="del-count">0</span>)</button>
+            <div id="list-history"></div>
+            
+			     
+        </div>
+		 <div id="page-registrasi" class="page">
+               <button class="btn" style="background:#636e72; color:white; margin-bottom:15px;" onclick="showPage('page-home')"><i class="fas fa-chevron-left"></i> KEMBALI</button>
+    
+              <div class="group-box">
+                <h3><i class="fas fa-user-shield"></i> Daftarkan Admin / Teknisi</h3>
+                <label>Nama Lengkap</label>
+               <input type="text" id="reg-nama" placeholder="Contoh: Budi Santoso">
+        
+               <label>Username (Untuk Login)</label>
+               <input type="text" id="reg-user" placeholder="budis">
+        
+               <label>Password / PIN</label>
+              <input type="password" id="reg-pass" placeholder="****">
+        
+              <label>Role / Jabatan</label>
+              <select id="reg-role">
+                 <option value="Admin">Admin (Penerimaan)</option>
+                 <option value="Teknisi">Teknisi (Eksekutor)</option>
+              </select>
+        
+              <button class="btn btn-save" style="margin-top:20px" onclick="simpanTeknisiBaru()">💾 DAFTARKAN SEKARANG</button>
+           </div>
+
+             <div class="group-box">
+                <h3><i class="fas fa-users"></i> Daftar Anggota Terdaftar</h3>
+               <div id="list-teknisi-terdaftar" style="font-size: 0.85rem;"></div>
+             </div>
+          </div>
+    </div>
+
+    <div id="zoom-container" onclick="this.style.display='none'">
+        <span class="close-zoom">×</span>
+        <img id="img-target" src="">
+    </div>
+
+    <script>
+        const CLOUD_NAME = "drjb53twy";
+        const PRESET = "servis_tv_preset";
+        const FIREBASE_URL = "https://nes-service-fba2b-default-rtdb.asia-southeast1.firebasedatabase.app/servis_data";
+
+        let db = []; 
+        let curPhotos = []; 
+        let statusLog = {};
+
+        function showLoading(show, text = "MEMPROSES DATA...") { 
+            document.getElementById('loader').style.display = show ? 'flex' : 'none'; 
+            document.getElementById('loader-text').innerText = text;
+        }
+
+        function showPage(id) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            window.scrollTo(0,0);
+        }
+          
+		// --- MODUL LOGIN ---
+
+async function prosesLogin() {
+    const user = document.getElementById('login-user').value.toLowerCase().trim();
+    const pass = document.getElementById('login-pass').value;
+
+    if(!user || !pass) return alert("Isi username dan password!");
+
+    showLoading(true, "MENGOTENTIKASI...");
+
+    try {
+        const res = await fetch(`${FIREBASE_URL.replace('servis_data', 'users')}/${user}.json`);
+        const userData = await res.json();
+
+      /*  if (userData && userData.password === pass) {
+            // Simpan sesi di lokal agar tidak perlu login terus menerus
+            localStorage.setItem('nes_logged_in', 'true');
+            localStorage.setItem('nes_user_name', userData.nama_lengkap);
+            localStorage.setItem('nes_user_role', userData.role);
+            
+            alert(`Selamat Datang, ${userData.nama_lengkap}!`);
+            checkAccess(); // Jalankan pengecekan akses
+			*/
+			
+			if (userData && userData.password === pass) {
+    localStorage.setItem('nes_logged_in', 'true');
+    localStorage.setItem('nes_user_name', userData.nama_lengkap);
+    localStorage.setItem('nes_user_role', userData.role);
+    
+    // TAMBAHKAN INI: Minta izin notifikasi segera setelah login
+    mintaIzinNotifikasi(); 
+    
+    alert(`Selamat Datang, ${userData.nama_lengkap}!`);
+    checkAccess();
+
+        } else {
+            alert("Username atau Password Salah!");
+        }
+    } catch (e) {
+        alert("Gagal terhubung ke server.");
+    }
+    showLoading(false);
+}
+
+
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./firebase-messaging-sw.js')
+    .then((registration) => {
+        console.log('Service Worker terdaftar:', registration.scope);
+    }).catch((err) => {
+        console.log('Pendaftaran Service Worker gagal:', err);
+    });
+}
+
+
+
+
+// --- MODIFIKASI FUNGSI CHECKACCESS ---
+function checkAccess() {
+    const isLoggedIn = localStorage.getItem('nes_logged_in');
+    const role = localStorage.getItem('nes_user_role'); // Ambil role: 'Admin' atau 'Teknisi'
+
+    if (isLoggedIn === 'true') {
+        document.getElementById('page-login').classList.remove('active');
+        document.getElementById('app-main').style.display = 'block';
+        
+        // Atur tampilan Header
+        const headerTitle = document.querySelector('.header h2');
+        headerTitle.innerHTML = `<i class="fas fa-user-circle"></i> ${localStorage.getItem('nes_user_name')} (${role})`;
+
+        // Terapkan batasan Role
+        applyRolePermissions(role);
+        loadUserToDropdown();
+    }
+}
+
+function applyRolePermissions(role) {
+    const btnRegistrasi = document.querySelector("button[onclick*='page-registrasi']");
+    const btnTerimaBaru = document.querySelector("button[onclick*='openInputNew()']");
+
+    if (role === 'Teknisi') {
+        // Teknisi tidak boleh mendaftarkan user baru
+        if(btnRegistrasi) btnRegistrasi.style.display = 'none';
+        // Teknisi biasanya tidak menginput unit baru (tergantung kebijakan NES)
+        // if(btnTerimaBaru) btnTerimaBaru.style.display = 'none'; 
+    } else {
+        // Admin bisa melihat semuanya
+        if(btnRegistrasi) btnRegistrasi.style.display = 'block';
+        if(btnTerimaBaru) btnTerimaBaru.style.display = 'block';
+    }
+}
+
+// --- MODIFIKASI FUNGSI OPENEDIT ---
+function openEdit(idx) {
+    const item = db[idx];
+    const role = localStorage.getItem('nes_user_role');
+    
+    document.getElementById('edit_index').value = idx;
+    
+    
+    // Proteksi Tombol Hapus: Hanya Admin yang bisa hapus permanen
+    const btnDel = document.getElementById('btn-del-single');
+    btnDel.style.display = (role === 'Admin') ? 'block' : 'none';
+
+    // Isi data form seperti biasa
+    curPhotos = [...(item.photos || [])]; 
+    statusLog = item.statusLog || {};
+    renderPhotos();
+    document.getElementById('invoice').value = item.invoice;
+    document.getElementById('nama').value = item.nama;
+    document.getElementById('wa').value = item.wa;
+    document.getElementById('alamat').value = item.alamat;
+    document.getElementById('unit').value = item.unit;
+    document.getElementById('kerusakan').value = item.kerusakan;
+    document.getElementById('catatan').value = item.catatan;
+    document.getElementById('teknisi').value = item.teknisi;
+    
+    // Kunci field tertentu jika user adalah Teknisi (agar teknisi tidak ubah data admin)
+    const isAdmin = (role === 'Admin');
+    document.getElementById('nama').readOnly = !isAdmin;
+    document.getElementById('wa').readOnly = !isAdmin;
+    document.getElementById('invoice').readOnly = true; // Selalu readOnly
+
+    document.querySelectorAll('.klp').forEach(cb => cb.checked = (item.kelengkapan || []).includes(cb.value));
+    setRp('est', item.est); setRp('dp', item.dp); setRp('p', item.p);
+    
+    //renderStatusOptions();
+   // document.getElementById('status').value = item.status;
+   
+    const sel = document.getElementById('status');
+            Array.from(sel.options).forEach(opt => {
+                opt.style.display = "block";
+                opt.innerText = statusLog[opt.value] ? `${opt.value} | ${statusLog[opt.value]}` : opt.value;
+            });
+            sel.value = item.status;
+   
+    calcFinance();
+
+    document.getElementById('btn-container').innerHTML = `<button type="button" class="btn btn-save" style="background:var(--secondary)" onclick="saveAll()">💾 UPDATE DATA</button>`;
+    showPage('page-input');
+}
+
+// --- MODIFIKASI RENDER HISTORY ---
+function renderHistoryList() {
+    const list = document.getElementById('list-history');
+    const role = localStorage.getItem('nes_user_role');
+    list.innerHTML = db.length ? "" : "<p style='text-align:center'>Database Cloud Kosong</p>";
+    
+    db.forEach((item, i) => {
+        // Jika Admin, tampilkan semua. Jika Teknisi, tampilkan semua tapi sembunyikan checkbox hapus massal
+        const showCheckbox = (role === 'Admin') ? '' : 'display:none';
+        
+        list.innerHTML += `
+            <div class="history-card">
+                <input type="checkbox" class="card-check" data-idx="${i}" onchange="updateMulti()" style="${showCheckbox}">
+                <div style="flex-grow:1" onclick="openEdit(${i})">
+                    <b style="color:var(--accent)">${item.nama}</b> <small>(${item.teknisi})</small><br>
+                    <small>${item.unit}</small><br>
+                    <span style="font-size:0.6rem; background:#eee; padding:2px 8px; border-radius:10px; font-weight:800">${item.status}</span>
+                </div>
+            </div>`;
+    });
+}
+
+
+
+
+function logout() {
+    if(confirm("Keluar dari aplikasi?")) {
+        localStorage.clear();
+        location.reload();
+    }
+}
+
+        async function handlePreview(input) {
+            if(!input.files[0]) return;
+            showLoading(true, "MENGOMPRES FOTO...");
+            const file = input.files[0];
+            const options = { maxSizeMB: 0.4, maxWidthOrHeight: 1200, useWebWorker: true };
+            try {
+                const compressedFile = await imageCompression(file, options);
+                const reader = new FileReader();
+                reader.readAsDataURL(compressedFile);
+                reader.onloadend = () => {
+                    curPhotos.push(reader.result);
+                    renderPhotos();
+                    showLoading(false);
+                };
+            } catch (e) { alert("Gagal proses foto!"); showLoading(false); }
+            input.value = "";
+        }
+
+        function renderPhotos() {
+            document.getElementById('photo-grid').innerHTML = curPhotos.map((src, i) => `
+                <div class="photo-item">
+                    <img src="${src}" onclick="zoomKece('${src}')">
+                    <button type="button" class="photo-del" onclick="event.stopPropagation(); curPhotos.splice(${i},1); renderPhotos()">×</button>
+                </div>`).join('');
+        }
+
+        function zoomKece(src) {
+            document.getElementById('img-target').src = src;
+            document.getElementById('zoom-container').style.display = 'flex';
+        }
+        
+		
+		
+		
+		        
+		async function saveAll() {
+            const nama = document.getElementById('nama').value;
+            if(!nama) return alert("Nama Pelanggan wajib diisi!");
+            
+            showLoading(true, "MENYIAPKAN DATA...");
+            let finalPhotoUrls = [];
+const st = document.getElementById('status').value;
+            statusLog[st] = new Date().toLocaleDateString('id-ID');
+            // Jika Online, upload foto yang baru (masih base64) ke Cloudinary
+            if(navigator.onLine) {
+                try {
+                    for(let i=0; i < curPhotos.length; i++) {
+                        if(curPhotos[i].startsWith('http')) {
+                            finalPhotoUrls.push(curPhotos[i]);
+                            continue;
+                        }
+                        showLoading(true, `MENGIRIM FOTO (${i+1}/${curPhotos.length})...`);
+                        const fd = new FormData();
+                        fd.append("file", curPhotos[i]);
+                        fd.append("upload_preset", PRESET);
+
+                        const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, {
+                            method: "POST", body: fd
+                        });
+                        const json = await res.json();
+                        finalPhotoUrls.push(json.secure_url);
+                    }
+                } catch (e) { console.log("Gagal upload, beralih offline logic"); }
+            }
+
+                        const data = {
+                invoice: document.getElementById('invoice').value,
+                nama: document.getElementById('nama').value,
+                wa: document.getElementById('wa').value,
+                alamat: document.getElementById('alamat').value,
+                unit: document.getElementById('unit').value,
+                teknisi: document.getElementById('teknisi').value,
+                kerusakan: document.getElementById('kerusakan').value,
+                catatan: document.getElementById('catatan').value,
+                kelengkapan: Array.from(document.querySelectorAll('.klp:checked')).map(cb => cb.value),
+                status: st,
+                est: document.getElementById('est_raw').value,
+                dp: document.getElementById('dp_raw').value,
+                p: document.getElementById('p_raw').value,
+                photos: curPhotos,
+                statusLog: statusLog
+            };
+            // Simpan ke Cloud atau Antrean Offline
+            if(navigator.onLine && (finalPhotoUrls.length === curPhotos.length)) {
+                try {
+                    const idx = document.getElementById('edit_index').value;
+                    let url = `${FIREBASE_URL}.json`;
+                    let method = "POST";
+                    if (idx !== "") {
+                        url = `${FIREBASE_URL}/${db[idx].fb_id}.json`;
+                        method = "PUT";
+                    }
+                    await fetch(url, { method: method, body: JSON.stringify(data) });
+                    alert("Berhasil Simpan ke Cloud!");
+                    await loadData();
+                    showPage('page-home');
+                } catch (e) { handleOffline(data); }
+            } else {
+                handleOffline(data);
+            }
+			
+			// Di dalam fungsi saveAll(), setelah data berhasil masuk ke Firebase:
+const payload = {
+    notification: {
+        title: "Order Baru: " + namaPelanggan,
+        body: "Unit: " + unitElektronik,
+        icon: "https://url-ikon-anda.png"
+    },
+    to: tokenFCMTeknisi // Diambil dari database users
+};
+
+// Kirim langsung ke Google FCM API via fetch
+fetch('https://fcm.googleapis.com/fcm/send', {
+    method: 'POST',
+    headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'key=SERVER_KEY_ANDA' // Ambil di Cloud Messaging (Legacy)
+    },
+    body: JSON.stringify(payload)
+});
+			
+            showLoading(false);
+        }
+
+		//========================OFF LINE=======================================//
+
+        function handleOffline(data) {
+            let queue = JSON.parse(localStorage.getItem('nes_queue') || "[]");
+            queue.push(data);
+            localStorage.setItem('nes_queue', JSON.stringify(queue));
+            alert("Internet Bermasalah! Data tersimpan di HP.");
+            showPage('page-home');
+        }
+
+        async function syncQueue() {
+            if(!navigator.onLine) return;
+            let queue = JSON.parse(localStorage.getItem('nes_queue') || "[]");
+            if(queue.length === 0) return;
+            for(let i=0; i<queue.length; i++) {
+                try {
+                    await fetch(`${FIREBASE_URL}.json`, { method: "POST", body: JSON.stringify(queue[i]) });
+                    queue.splice(i, 1);
+                    i--;
+                    localStorage.setItem('nes_queue', JSON.stringify(queue));
+                } catch (e) { break; }
+            }
+            loadData();
+        }
+
+        async function loadData() {
+            if(!navigator.onLine) return;
+            showLoading(true, "MENGAMBIL DATA...");
+            try {
+                const res = await fetch(`${FIREBASE_URL}.json`);
+                const data = await res.json();
+                db = [];
+                if (data) {
+                    for (let key in data) db.push({ fb_id: key, ...data[key] });
+                }
+                renderHistoryList();
+            } catch (e) { }
+            showLoading(false);
+        }
+
+        function getToday() {
+            return new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+
+        // List Status Utama
+        const listStatus = ["DITERIMA", "PROSES", "SELESAI", "GAGAL", "DIAMBIL"];
+
+        
+
+function initForm() {
+    const d = new Date();
+    
+    // 1. Ambil nama user dari localStorage
+    const fullName = localStorage.getItem('nes_user_name') || "Sistem";
+    
+    // 2. Ambil 2 huruf pertama dan ubah ke huruf kapital
+    const initial = fullName.substring(0, 2).toUpperCase();
+    
+    // 3. Format Tanggal & Jam (Tahun-Bulan-Hari-JamMenit)
+    const datePart = d.getFullYear().toString().substr(-2) + 
+                     (d.getMonth() + 1).toString().padStart(2, '0') + 
+                     d.getDate().toString().padStart(2, '0');
+    const timePart = d.getHours().toString().padStart(2, '0') + 
+                     d.getMinutes().toString().padStart(2, '0');
+
+    // 4. Gabungkan: Contoh "AN-260324-1030" (Jika nama user 'Andi')
+    const inv = `${initial}-${datePart}-${timePart}`;
+    
+    document.getElementById('invoice').value = inv;
+
+    // Reset pilihan status ke default
+    document.getElementById('status').innerHTML = `
+        <option value="DITERIMA">DITERIMA</option>
+        <option value="PROSES">PROSES</option>
+        <option value="SELESAI">SELESAI</option>
+        <option value="GAGAL">GAGAL</option>
+        <option value="DIAMBIL">DIAMBIL</option>`;
+}
+       
+    //========================= STATUS ==================================//
+ 
+        // Fungsi merender isi dropdown status dengan tanggal jika ada
+        function renderStatusOptions() {
+            const sel = document.getElementById('status');
+            sel.innerHTML = listStatus.map(s => {
+                const tgl = statusLog[s] ? ` (${statusLog[s]})` : "";
+                return `<option value="${s}">${s}${tgl}</option>`;
+            }).join('');
+        }
+
+        // Dipanggil saat dropdown status diubah
+        function updateStatusLog(val) {
+            // Hanya catat tanggal jika status tersebut belum pernah dicatat sebelumnya
+            if (!statusLog[val]) {
+                statusLog[val] = getToday();
+            }
+            renderStatusOptions();
+            document.getElementById('status').value = val;
+        }
+
+
+    //===========================================================================//
+	
+        function openInputNew() {
+    // 1. Reset form visual (input text, select, checkbox)
+    const form = document.getElementById('mainForm');
+    form.reset();
+
+    // 2. Kosongkan field HIDDEN secara manual (sangat penting!)
+    document.getElementById('edit_index').value = "";
+    document.getElementById('est_raw').value = "0";
+    document.getElementById('dp_raw').value = "0";
+    document.getElementById('p_raw').value = "0";
+
+    // 3. Bersihkan variabel global agar tidak tumpang tindih
+    curPhotos = []; 
+    statusLog = { "DITERIMA": new Date().toLocaleDateString('id-ID') };
+
+    // 4. Update UI
+    renderPhotos(); // Bersihkan galeri foto di layar
+    initForm();     // Generate nomor invoice baru
+    calcFinance();  // Reset tampilan Rp 0
+    
+    // 5. Atur tombol dan tampilan status
+    document.getElementById('btn-del-single').style.display = 'none';
+    const sel = document.getElementById('status');
+    Array.from(sel.options).forEach(opt => opt.style.display = opt.value === "DITERIMA" ? "block" : "none");
+    sel.value = "DITERIMA";
+
+    document.getElementById('btn-container').innerHTML = `<button type="button" class="btn btn-save" onclick="saveAll()">💾 SIMPAN DATA BARU</button>`;
+    const role = localStorage.getItem('nes_user_role');
+            const myName = localStorage.getItem('nes_user_name');
+            const selTeknisi = document.getElementById('teknisi');
+
+            if (role === 'Teknisi') {
+               selTeknisi.value = myName;
+               selTeknisi.disabled = true; // Kunci agar tidak bisa diganti ke teknisi lain
+            } else {
+              selTeknisi.disabled = false;
+            }
+    showPage('page-input');
+}
+        function openInputNew1() {
+            document.getElementById('mainForm').reset();
+            document.getElementById('edit_index').value = "";
+            document.getElementById('btn-del-single').style.display = 'none';
+            curPhotos = []; statusLog = { "DITERIMA": new Date().toLocaleDateString('id-ID') };
+            renderPhotos(); initForm(); calcFinance();
+            
+			const sel = document.getElementById('status');
+           // Array.from(sel.options).forEach(opt => opt.style.display = opt.value === "DITERIMA" ? "block" : "none");
+            sel.value = "DITERIMA";
+			sel.disabled = true;
+            document.getElementById('btn-container').innerHTML = `<button type="button" class="btn btn-save" onclick="saveAll()">💾 SIMPAN DATA BARU</button>`;
+            
+			const role = localStorage.getItem('nes_user_role');
+            const myName = localStorage.getItem('nes_user_name');
+            const selTeknisi = document.getElementById('teknisi');
+
+            if (role === 'Teknisi') {
+               selTeknisi.value = myName;
+               selTeknisi.disabled = true; // Kunci agar tidak bisa diganti ke teknisi lain
+            } else {
+              selTeknisi.disabled = false;
+            }
+			
+			showPage('page-input');
+        }
+       
+
+        function formatRp(input, hid) {
+            let v = input.value.replace(/[^0-9]/g, '');
+            document.getElementById(hid).value = v;
+            input.value = v ? "Rp " + parseInt(v).toLocaleString('id-ID') : "";
+            calcFinance();
+        }
+        function setRp(pre, v) {
+            document.getElementById(pre+'_raw').value = v || 0;
+            document.getElementById(pre+'_disp').value = v ? "Rp " + parseInt(v).toLocaleString('id-ID') : "";
+        }
+        function calcFinance() {
+            const sisa = (parseInt(document.getElementById('est_raw').value)||0) - (parseInt(document.getElementById('dp_raw').value)||0) - (parseInt(document.getElementById('p_raw').value)||0);
+            const box = document.getElementById('finance-box');
+            document.getElementById('sisa_val').innerText = sisa <= 0 ? "LUNAS ✓" : "Rp " + sisa.toLocaleString('id-ID');
+            sisa <= 0 ? box.classList.add('lunas') : box.classList.remove('lunas');
+        }
+
+        function actionWA() { const n = document.getElementById('wa').value; if(n) window.open(`https://wa.me/${n}`); }
+        function actionMap() { const a = document.getElementById('alamat').value; if(a) window.open(`https://www.google.com/maps/search/${encodeURIComponent(a)}`); }
+        function openHistory() { loadData(); showPage('page-history'); }
+
+        function renderHistoryListA() {
+            const list = document.getElementById('list-history');
+            list.innerHTML = db.length ? "" : "<p style='text-align:center'>Database Cloud Kosong</p>";
+            db.forEach((item, i) => {
+                list.innerHTML += `
+                    <div class="history-card">
+                        <input type="checkbox" class="card-check" data-idx="${i}" onchange="updateMulti()">
+                        <div style="flex-grow:1" onclick="openEdit(${i})">
+                            <b style="color:var(--accent)">${item.nama}</b><br><small>${item.unit}</small><br>
+                            <span style="font-size:0.6rem; background:#eee; padding:2px 8px; border-radius:10px; font-weight:800">${item.status}</span>
+                        </div>
+                    </div>`;
+            });
+        }
+		function renderHistoryList() {
+    const list = document.getElementById('list-history');
+    const role = localStorage.getItem('nes_user_role');
+    const myName = localStorage.getItem('nes_user_name'); // Nama teknisi yang sedang login
+    
+    list.innerHTML = db.length ? "" : "<p style='text-align:center'>Database Cloud Kosong</p>";
+    
+    db.forEach((item, i) => {
+        // LOGIKA FILTER:
+        // Jika Admin: Tampilkan semua data.
+        // Jika Teknisi: Hanya tampilkan jika item.teknisi sesuai dengan myName.
+        if (role === 'Admin' || item.teknisi === myName) {
+            
+            const showCheckbox = (role === 'Admin') ? '' : 'display:none';
+            
+            list.innerHTML += `
+                <div class="history-card">
+                    <input type="checkbox" class="card-check" data-idx="${i}" onchange="updateMulti()" style="${showCheckbox}">
+                    <div style="flex-grow:1" onclick="openEdit(${i})">
+                        <div style="display:flex; justify-content:space-between">
+                             <b style="color:var(--accent)">${item.nama}</b>
+                             <small style="font-size:0.7rem; color:#999">${item.invoice}</small>
+                        </div>
+                        <small>${item.unit}</small><br>
+                        <div style="margin-top:5px; display:flex; justify-content:space-between; align-items:center">
+                            <span style="font-size:0.6rem; background:#eee; padding:2px 8px; border-radius:10px; font-weight:800">${item.status}</span>
+                            <small style="color:var(--secondary); font-weight:bold">${item.teknisi}</small>
+                        </div>
+                    </div>
+                </div>`;
+        }
+    });
+
+    // Jika setelah difilter ternyata kosong untuk teknisi tersebut
+    if (list.innerHTML === "" && role === 'Teknisi') {
+        list.innerHTML = "<p style='text-align:center; padding:20px; color:#999;'>Belum ada tugas servis untuk Anda.</p>";
+    }
+}
+
+        function updateMulti() {
+            const checked = document.querySelectorAll('.card-check:checked');
+            document.getElementById('del-count').innerText = checked.length;
+            document.getElementById('btn-multi-del').style.display = checked.length > 0 ? 'block' : 'none';
+        }
+
+        async function deleteThis() {
+            if(!confirm("Hapus data ini?")) return;
+            showLoading(true);
+            const id = db[document.getElementById('edit_index').value].fb_id;
+            try {
+                await fetch(`${FIREBASE_URL}/${id}.json`, { method: "DELETE" });
+                await loadData();
+                showPage('page-home');
+            } catch (e) { }
+            showLoading(false);
+        }
+
+        async function deleteChecked() {
+            if(!confirm("Hapus terpilih?")) return;
+            showLoading(true);
+            const checked = document.querySelectorAll('.card-check:checked');
+            for (let el of checked) {
+                const id = db[el.dataset.idx].fb_id;
+                await fetch(`${FIREBASE_URL}/${id}.json`, { method: "DELETE" });
+            }
+            await loadData();
+            showLoading(false);
+        }
+
+        window.addEventListener('online', () => {
+            document.getElementById('offline-badge').style.display = 'none';
+            syncQueue();
+        });
+        window.addEventListener('offline', () => {
+            document.getElementById('offline-badge').style.display = 'block';
+        });
+		
+		// --- MODUL MANAJEMEN USER ---
+
+async function simpanTeknisiBaru() {
+    const nama = document.getElementById('reg-nama').value;
+    const user = document.getElementById('reg-user').value.toLowerCase().replace(/\s/g, ''); // bersihkan spasi
+    const pass = document.getElementById('reg-pass').value;
+    const role = document.getElementById('reg-role').value;
+
+    if(!nama || !user || !pass) return alert("Mohon lengkapi semua data!");
+
+    showLoading(true, "MENDAFTARKAN...");
+
+    const dataUser = {
+        nama_lengkap: nama,
+        password: pass,
+        role: role,
+        createdAt: new Date().getTime()
+    };
+
+    try {
+        // Kita simpan di folder 'users' agar terpisah dari data 'servis_data'
+        await fetch(`${FIREBASE_URL.replace('servis_data', 'users')}/${user}.json`, {
+            method: 'PUT',
+            body: JSON.stringify(dataUser)
+        });
+        
+        alert("Pendaftaran Berhasil!");
+        document.getElementById('reg-nama').value = "";
+        document.getElementById('reg-user').value = "";
+        document.getElementById('reg-pass').value = "";
+        
+        loadUserList(); // Refresh tampilan daftar
+        loadUserToDropdown(); // Update dropdown di form servis
+    } catch (e) {
+        alert("Gagal mendaftar. Cek koneksi.");
+    }
+    showLoading(false);
+}
+
+async function loadUserList() {
+    try {
+        const res = await fetch(`${FIREBASE_URL.replace('servis_data', 'users')}.json`);
+        const data = await res.json();
+        const container = document.getElementById('list-teknisi-terdaftar');
+        container.innerHTML = "";
+        
+        if(data) {
+            for(let key in data) {
+                container.innerHTML += `
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:12px; border-bottom:1px solid #eee; background:#f9f9f9; margin-bottom:5px; border-radius:8px;">
+                        <span>
+                            <b style="color:var(--text-dark)">${data[key].nama_lengkap}</b> <br>
+                            <small style="color:var(--accent); font-weight:bold;">${data[key].role} (@${key})</small>
+                        </span>
+                        <button onclick="hapusTeknisi('${key}', '${data[key].nama_lengkap}')" 
+                                style="background:none; border:none; color:var(--danger); cursor:pointer; padding:10px;">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    </div>`;
+            }
+        } else {
+            container.innerHTML = "<p style='text-align:center; color:#999;'>Belum ada teknisi terdaftar.</p>";
+        }
+    } catch (e) { console.log("Gagal muat daftar user"); }
+}
+
+
+async function hapusTeknisi(username, namaAsli) {
+    if(!confirm(`Hapus ${namaAsli} (@${username}) dari daftar? \nTeknisi ini tidak akan muncul lagi di pilihan order baru.`)) return;
+
+    showLoading(true, "MENGHAPUS USER...");
+    try {
+        // Menghapus data berdasarkan ID/Username di folder 'users'
+        await fetch(`${FIREBASE_URL.replace('servis_data', 'users')}/${username}.json`, {
+            method: 'DELETE'
+        });
+        
+        alert("User Berhasil Dihapus.");
+        
+        // Refresh semua data agar sinkron
+        await loadUserList(); 
+        await loadUserToDropdown(); 
+    } catch (e) {
+        alert("Gagal menghapus. Periksa koneksi internet.");
+    }
+    showLoading(false);
+}
+// Fungsi agar Dropdown Teknisi di Form Servis terisi otomatis
+async function loadUserToDropdown() {
+    try {
+        const res = await fetch(`${FIREBASE_URL.replace('servis_data', 'users')}.json`);
+        const data = await res.json();
+        const select = document.getElementById('teknisi');
+        if(!data) return;
+
+        select.innerHTML = ""; // Kosongkan manual
+        for(let key in data) {
+            let opt = document.createElement('option');
+            opt.value = data[key].nama_lengkap;
+            opt.innerText = data[key].nama_lengkap;
+            select.appendChild(opt);
+        }
+    } catch (e) { console.log("Gagal sinkron dropdown"); }
+}
+
+const messaging = firebase.messaging();
+
+// GANTI DENGAN VAPID KEY DARI KONSOL FIREBASE ANDA
+const VAPID_KEY = "BKCmWF7EDXtK60NNkHso-OWghAUgXEEGlZAhHYizHls3K7o8vAqGhIT-O3nrn1yG9hH7PrXCnGV11K4ohyrFC1U";
+
+async function mintaIzinNotifikasi() {
+    try {
+        const permission = await Notification.requestPermission();
+        if (permission === 'granted') {
+            const token = await messaging.getToken({ vapidKey: VAPID_KEY });
+            if (token) {
+                // Simpan token ke data user yang sedang login
+                const user = localStorage.getItem('nes_user_name').toLowerCase().replace(/\s/g, '');
+                await firebase.database().ref(`users/${user}/fcmToken`).set(token);
+                console.log("Notifikasi Aktif untuk perangkat ini.");
+            }
+        }
+    } catch (error) {
+        console.error("Gagal mendapatkan token:", error);
+    }
+}
+
+let isInitialLoad = true;
+
+function aktifkanNotifikasi() {
+    const dataRef = firebase.database().ref("servis_data");
+
+    // Menandai data lama agar tidak berbunyi saat pertama kali aplikasi dibuka
+    dataRef.once('value', () => {
+        isInitialLoad = false;
+        console.log("Monitoring notifikasi aktif...");
+    });
+
+    // Mendengarkan setiap ada data tambahan di Firebase
+    dataRef.on('child_added', (snapshot) => {
+        if (!isInitialLoad) {
+            const dataBaru = snapshot.val();
+            const myName = localStorage.getItem('nes_user_name');
+            const role = localStorage.getItem('nes_user_role');
+
+            // Notifikasi muncul jika User adalah Admin atau Teknisi yang dituju
+            if (role === 'Admin' || dataBaru.teknisi === myName) {
+                tampilkanNotifikasiSistem(dataBaru);
+            }
+        }
+    });
+}
+
+function tampilkanNotifikasiSistem(data) {
+    if (Notification.permission === "granted") {
+        new Notification("Order Baru - NES", {
+            body: `Pelanggan: ${data.nama}\nUnit: ${data.unit}`,
+            icon: "https://cdn-icons-png.flaticon.com/512/811/811501.png" 
+        });
+    }
+}
+// Tambahkan elemen audio di dalam body HTML
+// <audio id="suaraNotif" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3"></audio>
+
+function aktifkanNotifikasi() {
+    const dataRef = firebase.database().ref("servis_data");
+    dataRef.once('value', () => { isInitialLoad = false; });
+
+    dataRef.on('child_added', (snapshot) => {
+        if (!isInitialLoad) {
+            const dataBaru = snapshot.val();
+            const myName = localStorage.getItem('nes_user_name');
+            const role = localStorage.getItem('nes_user_role');
+
+            if (role === 'Admin' || dataBaru.teknisi === myName) {
+                // PAKSA SUARA (Karena notifikasi sistem diblokir tanpa HTTPS)
+                const sound = document.getElementById('suaraNotif');
+                if(sound) sound.play();
+                
+                alert(`ORDER BARU!\nPelanggan: ${dataBaru.nama}\nUnit: ${dataBaru.unit}`);
+            }
+        }
+    });
+}
+
+
+// Tambahkan loadUserToDropdown() ke dalam window.onload lama Anda
+const originalOnload = window.onload;
+
+window.onload = () => {
+    if(originalOnload) originalOnload();
+	checkAccess();
+    loadUserList();
+    loadUserToDropdown();
+    initForm(); 
+    loadData(); 
+    syncQueue();
+    
+    // AKTIFKAN MONITORING NOTIFIKASI
+    aktifkanNotifikasi(); 
+};
+
+// Update window.onload Anda untuk mengecek sesi saat pertama buka
+//const finalOnload = window.onload;
+//window.onload = () => {
+ //   if(finalOnload) finalOnload();
+ //   checkAccess();
+//};
+
+       
+    </script>
+	</div>
+	<audio id="suaraNotif" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3"></audio>
+</body>
+</html>
